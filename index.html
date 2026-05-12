@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EPICVERSE | The Ultimate Gaming Hub</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;500;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Orbitron', 'sans-serif'],
+                        tech: ['Rajdhani', 'sans-serif'],
+                    },
+                    colors: {
+                        neon: {
+                            blue: '#00f3ff',
+                            pink: '#bc13fe',
+                            purple: '#5e17eb',
+                            yellow: '#f7ff00',
+                            green: '#0aff68'
+                        },
+                        cyber: {
+                            dark: '#050508',
+                            card: '#0f0f16',
+                            border: '#2a2a35'
+                        }
+                    },
+                    animation: {
+                        'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'spin-slow': 'spin 12s linear infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #050508;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #050508; }
+        ::-webkit-scrollbar-thumb { background: #2a2a35; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #bc13fe; }
+
+        /* Neon Glows */
+        .glow-text-blue { text-shadow: 0 0 10px rgba(0, 243, 255, 0.7), 0 0 20px rgba(0, 243, 255, 0.5); }
+        .glow-text-pink { text-shadow: 0 0 10px rgba(188, 19, 254, 0.7), 0 0 20px rgba(188, 19, 254, 0.5); }
+        .glow-box { box-shadow: 0 0 15px rgba(188, 19, 254, 0.3), inset 0 0 10px rgba(188, 19, 254, 0.1); }
+        
+        /* 3D Card Base Styles */
+        .card-container { perspective: 1000px; }
+        .card-inner {
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out; /* Fast transition for mouse movement */
+        }
+        
+        /* Glassmorphism */
+        .glass {
+            background: rgba(15, 15, 22, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Flip Effect for Screenshots */
+        .flip-card {
+            background-color: transparent;
+            perspective: 1000px;
+            height: 100%;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .flip-card:hover .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+        .flip-card-back {
+            background-color: #0f0f16;
+            color: white;
+            transform: rotateY(180deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #bc13fe;
+        }
+
+        /* Scroll Reveal Animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(50px) scale(0.95);
+            transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Modal Animation */
+        #gameModal {
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        #gameModal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        #modalContent {
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform: scale(0.8) rotateX(10deg);
+        }
+        #gameModal.active #modalContent {
+            transform: scale(1) rotateX(0deg);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-neon-pink selection:text-white">
+
+    <!-- Background Canvas -->
+    <canvas id="bgCanvas" class="fixed top-0 left-0 w-full h-full -z-10 opacity-40"></canvas>
+
+    <!-- Navbar -->
+    <nav class="fixed w-full z-50 glass border-b border-white/5 transition-all duration-300" id="navbar">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex justify-between items-center">
+                <!-- Logo -->
+                <a href="#" class="flex items-center gap-2 group">
+                    <i class="fa-solid fa-cube text-3xl text-neon-blue group-hover:rotate-180 transition-transform duration-700"></i>
+                    <span class="font-display font-black text-2xl tracking-widest text-white">EPIC<span class="text-neon-pink">VERSE</span></span>
+                </a>
+
+                <!-- Desktop Menu -->
+                <div class="hidden lg:flex items-center gap-8 font-tech font-bold text-lg tracking-wide text-gray-300">
+                    <a href="#games" class="hover:text-neon-blue hover:shadow-[0_0_15px_rgba(0,243,255,0.5)] transition-all px-2 py-1 rounded">GAMES</a>
+                    <a href="#" class="hover:text-neon-pink hover:shadow-[0_0_15px_rgba(188,19,254,0.5)] transition-all px-2 py-1 rounded">CATEGORIES</a>
+                    <a href="#" class="hover:text-neon-yellow hover:shadow-[0_0_15px_rgba(247,255,0,0.5)] transition-all px-2 py-1 rounded">TOURNAMENTS</a>
+                    <a href="#" class="hover:text-neon-green hover:shadow-[0_0_15px_rgba(10,255,104,0.5)] transition-all px-2 py-1 rounded">REWARDS</a>
+                    <a href="#" class="hover:text-white hover:shadow-[0_0_15px_rgba(255,255,255,0.5)] transition-all px-2 py-1 rounded">COMMUNITY</a>
+                </div>
+
+                <!-- Right Actions -->
+                <div class="flex items-center gap-5">
+                    <!-- Search Trigger (Desktop) -->
+                    <div class="hidden md:block relative group">
+                        <input type="text" id="searchInput" placeholder="Search universe..." 
+                            class="bg-white/5 border border-white/10 rounded-full py-2 pl-4 pr-10 w-0 focus:w-64 focus:border-neon-blue focus:bg-black/50 transition-all duration-300 outline-none text-sm font-tech placeholder-gray-500">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3 top-2.5 text-gray-400 group-hover:text-neon-blue transition-colors"></i>
+                    </div>
+
+                    <!-- Socials -->
+                    <div class="flex items-center gap-4 border-l border-white/10 pl-6">
+                        <a href="#" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-neon-pink hover:scale-110 hover:shadow-[0_0_20px_rgba(188,19,254,0.6)] transition-all duration-300"><i class="fa-brands fa-discord text-xl"></i></a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-gradient-to-tr from-yellow-500 via-red-500 to-purple-500 hover:scale-110 transition-all duration-300"><i class="fa-brands fa-instagram text-xl"></i></a>
+                    </div>
+                    
+                    <!-- Mobile Menu Icon -->
+                    <button class="lg:hidden text-2xl text-white"><i class="fa-solid fa-bars"></i></button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Search Bar -->
+    <div class="lg:hidden container mx-auto px-6 pt-24 pb-4">
+        <input type="text" id="mobileSearchInput" placeholder="Search games..." class="w-full bg-white/5 border border-white/10 rounded-lg py-3 px-4 focus:border-neon-blue focus:outline-none font-tech text-white">
+    </div>
+
+    <!-- Hero Section -->
+    <header class="relative min-h-screen flex items-center justify-center pt-20 overflow-hidden">
+        <!-- Decorative Elements -->
+        <div class="absolute top-1/4 left-10 w-32 h-32 border-2 border-neon-blue/30 rounded-full animate-float blur-sm"></div>
+        <div class="absolute bottom-1/4 right-10 w-48 h-48 border-2 border-neon-pink/30 rounded-full animate-float delay-1000 blur-sm"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-neon-purple/10 rounded-full blur-[100px] -z-10"></div>
+
+        <div class="container mx-auto px-6 text-center relative z-10">
+            <div class="inline-block mb-4 px-4 py-1 border border-neon-yellow/50 rounded-full bg-neon-yellow/10 backdrop-blur-md">
+                <span class="font-tech font-bold text-neon-yellow tracking-widest text-sm"><i class="fa-solid fa-circle text-[8px] animate-pulse mr-2"></i> LIVE NOW: 12,405 PLAYERS</span>
+            </div>
+            
+            <h1 class="font-display text-6xl md:text-8xl lg:text-9xl font-black mb-6 leading-tight">
+                ENTER THE <br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-neon-blue via-neon-purple to-neon-pink glow-text-blue animate-pulse-fast">NEXUS</span>
+            </h1>
+            
+            <p class="font-tech text-xl md:text-2xl text-gray-400 max-w-2xl mx-auto mb-10">
+                Experience the next evolution of gaming. Compete in tournaments, earn exclusive rewards, and connect with legends.
+            </p>
+            
+            <div class="flex flex-col sm:flex-row justify-center gap-6">
+                <button class="relative group overflow-hidden px-10 py-4 bg-neon-purple text-white font-display font-bold text-lg tracking-widest rounded skew-x-[-10deg] hover:skew-x-[-10deg] transition-all duration-300">
+                    <span class="absolute inset-0 w-full h-full bg-gradient-to-r from-neon-blue to-neon-purple opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
+                    <span class="relative flex items-center gap-3"><i class="fa-solid fa-play"></i> START PLAYING</span>
+                </button>
+                <button class="relative group px-10 py-4 bg-transparent border border-white/20 text-white font-display font-bold text-lg tracking-widest rounded skew-x-[-10deg] hover:bg-white/5 hover:border-neon-blue transition-all duration-300">
+                    <span class="flex items-center gap-3"><i class="fa-solid fa-user-astronaut"></i> JOIN DISCORD</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Games Section -->
+    <section id="games" class="py-24 relative">
+        <div class="container mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-16 reveal">
+                <div>
+                    <h2 class="font-display text-4xl md:text-5xl font-black mb-2">FEATURED <span class="text-neon-blue glow-text-blue">GAMES</span></h2>
+                    <p class="font-tech text-gray-400 text-lg">Curated selection of the best experiences in the multiverse.</p>
+                </div>
+                <!-- View Toggle (Visual Only) -->
+                <div class="flex gap-2 mt-4 md:mt-0 bg-cyber-card p-1 rounded-lg border border-white/10">
+                    <button class="w-10 h-10 bg-neon-purple rounded shadow-[0_0_10px_rgba(94,23,235,0.5)]"><i class="fa-solid fa-grid-2"></i></button>
+                    <button class="w-10 h-10 text-gray-500 hover:text-white transition-colors"><i class="fa-solid fa-list"></i></button>
+                </div>
+            </div>
+
+            <!-- Games Grid -->
+            <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                <!-- Javascript renders games here -->
+            </div>
+
+            <!-- No Results State -->
+            <div id="noResults" class="hidden text-center py-20">
+                <i class="fa-solid fa-ghost text-6xl text-gray-700 mb-4 animate-bounce"></i>
+                <p class="font-display text-2xl text-gray-500">NO GAMES FOUND IN THE VOID</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 bg-black pt-20 pb-10 relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-b from-cyber-dark to-black pointer-events-none"></div>
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="flex flex-col items-center">
+                <a href="#" class="mb-6 group">
+                    <i class="fa-solid fa-cube text-5xl text-neon-blue group-hover:rotate-180 transition-transform duration-700"></i>
+                </a>
+                <h2 class="font-display text-3xl font-black mb-6">EPIC<span class="text-neon-pink">VERSE</span></h2>
+                <div class="flex gap-6 mb-10">
+                    <a href="#" class="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center hover:bg-neon-pink hover:border-neon-pink hover:shadow-[0_0_20px_rgba(188,19,254,0.5)] transition-all"><i class="fa-brands fa-discord text-xl"></i></a>
+                    <a href="#" class="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center hover:bg-gradient-to-tr from-yellow-500 via-red-500 to-purple-500 hover:border-transparent transition-all"><i class="fa-brands fa-instagram text-xl"></i></a>
+                    <a href="#" class="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center hover:bg-neon-blue hover:border-neon-blue hover:shadow-[0_0_20px_rgba(0,243,255,0.5)] transition-all"><i class="fa-brands fa-twitter text-xl"></i></a>
+                </div>
+                <p class="font-tech text-gray-600 text-sm">© 2023 EPICVERSE INC. ALL RIGHTS RESERVED.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Game Modal -->
+    <div id="gameModal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6 opacity-0 invisible backdrop-blur-sm bg-black/80">
+        <div id="modalContent" class="relative bg-cyber-card border border-white/10 w-full max-w-5xl rounded-2xl shadow-[0_0_50px_rgba(94,23,235,0.3)] overflow-hidden max-h-[90vh] overflow-y-auto custom-scroll">
+            
+            <!-- Close Button -->
+            <button onclick="closeModal()" class="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-black/50 hover:bg-neon-pink text-white flex items-center justify-center transition-all border border-white/10">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <!-- Dynamic Content Injection -->
+            <div id="modalBody"></div>
+
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        // --- Data ---
+        const games = [
+            {
+                id: 1,
+                title: "Cyber Overdrive",
+                genre: "Racing / Cyberpunk",
+                rating: 4.9,
+                players: "24k",
+                image: "https://picsum.photos/seed/cyber1/600/800",
+                banner: "https://picsum.photos/seed/cyber1/1200/400",
+                desc: "Race through neon-soaked megacities at supersonic speeds. Upgrade your cybernetic vehicle and dominate the underground syndicate.",
+                tags: ["Racing", "Action", "Multiplayer"],
+                screenshots: ["https://picsum.photos/seed/cyber2/400/300", "https://picsum.photos/seed/cyber3/400/300", "https://picsum.photos/seed/cyber4/400/300"]
+            },
+            {
+                id: 2,
+                title: "Void Walker",
+                genre: "RPG / Horror",
+                rating: 4.7,
+                players: "12k",
+                image: "https://picsum.photos/seed/void1/600/800",
+                banner: "https://picsum.photos/seed/void1/1200/400",
+                desc: "Trapped on a derelict space station, you must survive the darkness. Uncover the mystery of the void before it consumes you.",
+                tags: ["Horror", "Puzzle", "Atmospheric"],
+                screenshots: ["https://picsum.photos/seed/void2/400/300", "https://picsum.photos/seed/void3/400/300", "https://picsum.photos/seed/void4/400/300"]
+            },
+            {
+                id: 3,
+                title: "Neon Samurai",
+                genre: "Action / Hack & Slash",
+                rating: 4.8,
+                players: "35k",
+                image: "https://picsum.photos/seed/samurai1/600/800",
+                banner: "https://picsum.photos/seed/samurai1/1200/400",
+                desc: "A fast-paced katana fighting game set in 2099 Tokyo. Cut through waves of rogue androids with precision and style.",
+                tags: ["Action", "Anime", "Violence"],
+                screenshots: ["https://picsum.photos/seed/samurai2/400/300", "https://picsum.photos/seed/samurai3/400/300", "https://picsum.photos/seed/samurai4/400/300"]
+            },
+            {
+                id: 4,
+                title: "Starbound Arena",
+                genre: "MOBA / Strategy",
+                rating: 4.6,
+                players: "85k",
+                image: "https://picsum.photos/seed/star1/600/800",
+                banner: "https://picsum.photos/seed/star1/1200/400",
+                desc: "Join the intergalactic league. Choose your hero, coordinate with your team, and destroy the enemy core across different planets.",
+                tags: ["MOBA", "Sci-Fi", "Competitive"],
+                screenshots: ["https://picsum.photos/seed/star2/400/300", "https://picsum.photos/seed/star3/400/300", "https://picsum.photos/seed/star4/400/300"]
+            },
+            {
+                id: 5,
+                title: "Pixel Dungeon X",
+                genre: "Roguelike / Indie",
+                rating: 4.5,
+                players: "8k",
+                image: "https://picsum.photos/seed/pixel1/600/800",
+                banner: "https://picsum.photos/seed/pixel1/1200/400",
+                desc: "Every death is a new beginning. Descend into the infinitely shifting dungeons filled with monsters and loot.",
+                tags: ["Roguelike", "Pixel Art", "Hardcore"],
+                screenshots: ["https://picsum.photos/seed/pixel2/400/300", "https://picsum.photos/seed/pixel3/400/300", "https://picsum.photos/seed/pixel4/400/300"]
+            },
+            {
+                id: 6,
+                title: "Apex Drifter",
+                genre: "Survival / Battle Royale",
+                rating: 4.9,
+                players: "120k",
+                image: "https://picsum.photos/seed/apex1/600/800",
+                banner: "https://picsum.photos/seed/apex1/1200/400",
+                desc: "Drop in, gear up, and survive. The ultimate test of skill and strategy in a shrinking battlefield.",
+                tags: ["FPS", "Battle Royale", "Shooter"],
+                screenshots: ["https://picsum.photos/seed/apex2/400/300", "https://picsum.photos/seed/apex3/400/300", "https://picsum.photos/seed/apex4/400/300"]
+            },
+            {
+                id: 7,
+                title: "Mech Warrior Online",
+                genre: "Simulation / Combat",
+                rating: 4.4,
+                players: "15k",
+                image: "https://picsum.photos/seed/mech1/600/800",
+                banner: "https://picsum.photos/seed/mech1/1200/400",
+                desc: "Pilot massive 100-ton war machines. Customize your loadout and engage in tactical planetary warfare.",
+                tags: ["Simulation", "Sci-Fi", "Mech"],
+                screenshots: ["https://picsum.photos/seed/mech2/400/300", "https://picsum.photos/seed/mech3/400/300", "https://picsum.photos/seed/mech4/400/300"]
+            },
+            {
+                id: 8,
+                title: "Sorcery Realms",
+                genre: "MMORPG / Fantasy",
+                rating: 4.7,
+                players: "55k",
+                image: "https://picsum.photos/seed/sorcery1/600/800",
+                banner: "https://picsum.photos/seed/sorcery1/1200/400",
+                desc: "Cast spells, tame beasts, and explore a vast open world filled with ancient secrets. Join guilds and raid dungeons.",
+                tags: ["MMORPG", "Fantasy", "Magic"],
+                screenshots: ["https://picsum.photos/seed/sorcery2/400/300", "https://picsum.photos/seed/sorcery3/400/300", "https://picsum.photos/seed/sorcery4/400/300"]
+            }
+        ];
+
+        // --- Core Logic ---
+
+        const grid = document.getElementById('gamesGrid');
+        const noResults = document.getElementById('noResults');
+        const searchInput = document.getElementById('searchInput');
+        const mobileSearch = document.getElementById('mobileSearchInput');
+        const modal = document.getElementById('gameModal');
+        const modalBody = document.getElementById('modalBody');
+        let isModalOpen = false;
+
+        // Render Games
+        function renderGames(data) {
+            grid.innerHTML = '';
+            if (data.length === 0) {
+                noResults.classList.remove('hidden');
+                return;
+            }
+            noResults.classList.add('hidden');
+
+            data.forEach((game, index) => {
+                const card = document.createElement('div');
+                card.className = 'card-container group h-[420px] reveal';
+                // Stagger animations slightly
+                card.style.transitionDelay = `${index * 50}ms`;
+                
+                card.innerHTML = `
+                    <div class="card-inner relative w-full h-full bg-cyber-card rounded-2xl border border-white/5 overflow-hidden cursor-pointer" onmousemove="handleTilt(event, this)" onmouseleave="resetTilt(this)">
+                        <img src="${game.image}" alt="${game.title}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-80 group-hover:opacity-100">
+                        
+                        <!-- Overlay Gradient -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
+                        
+                        <!-- Tags -->
+                        <div class="absolute top-4 left-4 flex gap-2">
+                            <span class="px-2 py-1 bg-black/60 backdrop-blur text-[10px] font-tech font-bold tracking-wider text-neon-blue border border-neon-blue/30 rounded">${game.genre.split('/')[0].trim()}</span>
+                        </div>
+
+                        <!-- Content -->
+                        <div class="absolute bottom-0 left-0 w-full p-6 transform translate-z-20">
+                            <h3 class="font-display font-black text-2xl mb-1 text-white group-hover:text-neon-pink transition-colors">${game.title}</h3>
+                            <div class="flex justify-between items-center text-sm font-tech text-gray-300">
+                                <span class="flex items-center gap-1"><i class="fa-solid fa-star text-neon-yellow"></i> ${game.rating}</span>
+                                <span class="flex items-center gap-1"><i class="fa-solid fa-signal text-green-500 text-[10px]"></i> ${game.players}</span>
+                            </div>
+                            
+                            <!-- Play Button Overlay -->
+                            <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                <div class="w-16 h-16 rounded-full bg-neon-purple/90 backdrop-blur border-2 border-white flex items-center justify-center shadow-[0_0_30px_rgba(188,19,254,0.6)] animate-pulse">
+                                    <i class="fa-solid fa-play text-2xl text-white ml-1"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Glow Border on Hover -->
+                        <div class="absolute inset-0 border-2 border-transparent group-hover:border-neon-blue/50 rounded-2xl transition-colors duration-300 pointer-events-none"></div>
+                    </div>
+                `;
+                
+                // Attach click event to card inner (to avoid issues with tilt)
+                card.querySelector('.card-inner').addEventListener('click', () => openModal(game.id));
+                grid.appendChild(card);
+            });
+
+            // Re-init reveal observer for new elements
+            initObserver();
+        }
+
+        // 3D Tilt Effect Logic
+        function handleTilt(e, card) {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            
+            const rotateX = ((y - centerY) / centerY) * -10; // Max rotation deg
+            const rotateY = ((x - centerX) / centerX) * 10;
+
+            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+        }
+
+        function resetTilt(card) {
+            card.style.transform = `perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)`;
+        }
+
+        // Search Functionality
+        function filterGames(e) {
+            const term = e.target.value.toLowerCase();
+            const filtered = games.filter(g => 
+                g.title.toLowerCase().includes(term) || 
+                g.genre.toLowerCase().includes(term)
+            );
+            renderGames(filtered);
+        }
+
+        searchInput.addEventListener('input', filterGames);
+        mobileSearch.addEventListener('input', filterGames);
+
+        // Modal Logic
+        function openModal(id) {
+            const game = games.find(g => g.id === id);
+            isModalOpen = true;
+            
+            modalBody.innerHTML = `
+                <div class="relative h-64 md:h-80 overflow-hidden">
+                    <img src="${game.banner}" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-cyber-card to-transparent"></div>
+                    <div class="absolute bottom-6 left-8">
+                        <div class="flex items-center gap-3 mb-2">
+                            <span class="text-neon-blue font-tech font-bold tracking-widest uppercase">${game.genre}</span>
+                            <span class="w-1 h-1 bg-gray-500 rounded-full"></span>
+                            <span class="text-green-400 font-tech font-bold"><i class="fa-solid fa-circle text-[8px] animate-pulse mr-1"></i> ${game.players} PLAYING</span>
+                        </div>
+                        <h2 class="font-display font-black text-4xl md:text-5xl text-white mb-2 glow-text-blue">${game.title}</h2>
+                        <div class="flex items-center gap-4">
+                            <div class="flex text-neon-yellow text-sm"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half-stroke"></i></div>
+                            <span class="text-gray-400 font-tech text-lg">(${game.rating}/5.0)</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-8 grid grid-cols-1 lg:grid-cols-3 gap-10">
+                    <div class="lg:col-span-2 space-y-8">
+                        <div>
+                            <h4 class="font-tech font-bold text-neon-pink tracking-widest text-sm mb-3">OVERVIEW</h4>
+                            <p class="text-gray-300 leading-relaxed font-light text-lg">${game.desc}</p>
+                        </div>
+                        
+                        <div>
+                            <h4 class="font-tech font-bold text-neon-pink tracking-widest text-sm mb-4">SCREENSHOTS <span class="text-gray-600 text-xs normal-case ml-2">(Hover to flip)</span></h4>
+                            <div class="grid grid-cols-3 gap-4">
+                                ${game.screenshots.map(src => `
+                                    <div class="flip-card h-32 md:h-40">
+                                        <div class="flip-card-inner">
+                                            <div class="flip-card-front">
+                                                <img src="${src}" class="w-full h-full object-cover transition-transform duration-500 hover:scale-110">
+                                            </div>
+                                            <div class="flip-card-back">
+                                                <i class="fa-solid fa-expand text-2xl text-neon-blue"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="lg:col-span-1">
+                        <div class="sticky top-4 space-y-6">
+                            <div class="p-6 rounded-xl bg-gradient-to-br from-white/5 to-transparent border border-white/10 shadow-lg">
+                                <div class="text-center mb-6">
+                                    <div class="text-gray-400 text-sm mb-1 font-tech">PRICE</div>
+                                    <div class="text-3xl font-display font-bold text-white">FREE</div>
+                                    <div class="text-xs text-green-500 mt-1 font-bold uppercase tracking-wide">Play to Earn</div>
+                                </div>
+                                
+                                <button class="w-full py-4 bg-neon-purple hover:bg-neon-pink text-white font-display font-bold tracking-widest rounded-lg shadow-[0_0_20px_rgba(94,23,235,0.5)] hover:shadow-[0_0_30px_rgba(188,19,254,0.6)] transition-all transform hover:-translate-y-1 active:scale-95 mb-3 relative overflow-hidden group">
+                                    <span class="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:animate-shimmer"></span>
+                                    PLAY NOW
+                                </button>
+                                
+                                <div class="space-y-3">
+                                    <button class="w-full py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold rounded-lg transition-all flex items-center justify-center gap-2 group">
+                                        <i class="fa-solid fa-plus group-hover:rotate-90 transition-transform"></i> ADD TO LIBRARY
+                                    </button>
+                                    <button class="w-full py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold rounded-lg transition-all flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-share-nodes"></i> SHARE
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="p-4 rounded-xl border border-white/5 bg-black/20">
+                                <h4 class="font-tech font-bold text-gray-400 text-xs mb-3 uppercase tracking-wider">System Specs</h4>
+                                <div class="text-sm text-gray-300 space-y-2 font-tech">
+                                    <div class="flex justify-between"><span>OS:</span> <span class="text-right text-white">Windows 10/11</span></div>
+                                    <div class="flex justify-between"><span>GPU:</span> <span class="text-right text-white">GTX 1060 / RX 580</span></div>
+                                    <div class="flex justify-between"><span>RAM:</span> <span class="text-right text-white">16 GB</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            isModalOpen = false;
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // Close modal on click outside
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+        
+        // Escape key to close
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && isModalOpen) closeModal();
+        });
+
+        // Scroll Observer
+        function initObserver() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        }
+
+        // Navbar Scroll Effect
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                nav.classList.add('py-2', 'shadow-[0_5px_20px_rgba(0,0,0,0.5)]');
+                nav.classList.remove('py-4');
+            } else {
+                nav.classList.add('py-4');
+                nav.classList.remove('py-2', 'shadow-[0_5px_20px_rgba(0,0,0,0.5)]');
+            }
+        });
+
+        // Canvas Particle System
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2;
+                this.color = Math.random() > 0.5 ? '#00f3ff' : '#bc13fe';
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const count = window.innerWidth < 768 ? 40 : 80;
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                
+                // Draw connections
+                for (let j = i; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < 150) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = `rgba(100, 100, 255, ${1 - distance / 150})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animateParticles);
+        }
+
+        // Initialization
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initParticles();
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderGames(games);
+            resizeCanvas();
+            initParticles();
+            animateParticles();
+            initObserver();
+        });
+
+    </script>
+</body>
+</html>
